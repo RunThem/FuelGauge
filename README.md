@@ -3,7 +3,7 @@
 macOS 桌面悬浮窗，实时显示 **OpenCode Go 套餐用量** 与 **DeepSeek 账户余额**。纯 Rust（egui/eframe），数据全部走官方网络接口，中文字体内嵌，单二进制即可运行。
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="FuelGauge 悬浮窗" width="480" />
+  <img src="docs/screenshot-v2.png" alt="FuelGauge 悬浮窗" width="480" />
 </p>
 
 ## 功能
