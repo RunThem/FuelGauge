@@ -1,0 +1,79 @@
+name: Release
+
+# 推送 v* 标签时触发：三平台构建并挂到 GitHub Release
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: build (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest # Apple Silicon
+            artifact: fuelgauge-aarch64-apple-darwin
+            exe: ""
+          - os: ubuntu-latest
+            artifact: fuelgauge-x86_64-unknown-linux-gnu
+            exe: ""
+          - os: windows-latest
+            artifact: fuelgauge-x86_64-pc-windows-msvc
+            exe: ".exe"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install Linux build deps
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+            libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Collect artifact
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp target/release/fuelgauge${{ matrix.exe }} dist/${{ matrix.artifact }}${{ matrix.exe }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/
+
+  release:
+    name: GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          body: |
+            三平台预编译二进制：
+            - `fuelgauge-aarch64-apple-darwin`：macOS (Apple Silicon)
+            - `fuelgauge-x86_64-unknown-linux-gnu`：Linux x64
+            - `fuelgauge-x86_64-pc-windows-msvc`：Windows x64
+
+            下载后直接运行（Linux 运行需 X11/Wayland 运行库）。macOS Intel 用户请自行 `cargo build --release`。
+          files: dist/*
+          generate_release_notes: true
+          fail_on_unmatched_files: true
